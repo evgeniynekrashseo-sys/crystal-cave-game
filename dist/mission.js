@@ -39,7 +39,7 @@ export function missionProgress(tubes,quest,claimed=false){
  for(const symbol of quest.atoms)needed.set(symbol,(needed.get(symbol)||0)+1);
  const placed=claimed?quest.atoms.length:(tubes[0]||[]).length;
  if(!claimed)for(const symbol of tubes[0]||[])needed.set(symbol,Math.max(0,(needed.get(symbol)||0)-1));
- const missing=[...needed].flatMap(([symbol,count])=>Array(count).fill(symbol));
+ const missing=claimed?[]:[...needed].flatMap(([symbol,count])=>Array(count).fill(symbol));
  const remaining=tubes.slice(1).reduce((sum,tube)=>sum+tube.length,0);
  return {phase:claimed?'cleanup':'formula',placed,total:quest.atoms.length,missing,remaining,complete:claimed&&remaining===0};
 }
