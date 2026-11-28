@@ -11,13 +11,14 @@ test('real app finishes sorting, formula delivery, undo and next experiment with
  vm.runInNewContext('const {'+Object.keys(sandbox.__deps).join(',')+'}=__deps;\n'+source,sandbox);
  const click=async index=>get('board').listeners.click({target:{closest:()=>({dataset:{tube:String(index)}})}});
  for(const [a,b]of generated.waves[0].solution){await click(a);await click(b);}
- assert.match(get('objective').textContent,/склад речовини/);assert.match(get('formula-quest').innerHTML,/NaCl/);
+ assert.match(get('objective').textContent,/Збери NaCl у колбі 01/);assert.match(get('formula-quest').innerHTML,/NaCl/);
+ const goldBeforeMission=JSON.parse(storage.get('chemlab_v50')).gold;
  const q=missions.missionsFor(5,['Na','Cl','Fe','O','C','H'])[0];let t=missions.createMission(q,5,['Na','Cl','Fe','O','C','H']).tubes;
  // Formula input and undo use actual app handlers, so currency/state are rolled back together.
  let a=t.findIndex((v,i)=>i>0&&missions.formulaMove(t,i,0,q));await click(a);await click(0);get('undo').onclick();assert.equal(delivered.length,0);
  let claimed=false;
  while(!claimed){a=t.findIndex((v,i)=>i>0&&missions.formulaMove(t,i,0,q));await click(a);await click(0);const r=missions.settleMission(missions.formulaMove(t,a,0,q),q,claimed);t=r.tubes;claimed ||=r.formula;}
- assert.equal(delivered.length,0,'no city bonus until the remaining impurities are cleared');assert.deepEqual(JSON.parse(storage.get('chemlab_v50')).completedMissions,[]);
+ assert.equal(delivered.length,0,'no city bonus until the remaining impurities are cleared'); assert.equal(JSON.parse(storage.get('chemlab_v50')).gold,goldBeforeMission,'formula reward must remain pending until entire experiment completes');assert.deepEqual(JSON.parse(storage.get('chemlab_v50')).completedMissions,[]);
  for(a=1;a<t.length;a++)for(let b=1;b<t.length;b++){if(!t[b].length)continue;const next=missions.formulaMove(t,a,b,q);if(!next)continue;await click(a);await click(b);t=missions.settleMission(next,q,true).tubes;}
  assert.deepEqual(JSON.parse(storage.get('chemlab_v50')).discovered,['Na','Cl','Fe','O','C','H','Au']);
  assert.deepEqual(delivered,['salt']);assert.equal(JSON.parse(storage.get('chemlab_v50')).level,6);assert.deepEqual(JSON.parse(storage.get('chemlab_v50')).completedMissions,['salt']);assert.equal(get('formula-quest').hidden,true);assert.equal(get('formula-quest').innerHTML,'');assert.match(get('modalbody').innerHTML,/Експеримент 6/);get('next').onclick();assert.match(get('objective').textContent,/4 однакові/);assert.equal(get('modal').open,false);assert.equal(get('formula-quest').hidden,true);assert(!get('formula-quest').innerHTML.includes('NaCl'));assert.match(get('board').innerHTML,/data-tube/);assert.equal(delivered.length,1);
