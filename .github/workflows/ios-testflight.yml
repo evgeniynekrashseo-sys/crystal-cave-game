@@ -128,6 +128,7 @@ jobs:
           </dict>
           </plist>
           PLIST
+          /usr/libexec/PlistBuddy -c "Set :provisioningProfiles:$APP_BUNDLE_ID $PROVISIONING_PROFILE_NAME" "$RUNNER_TEMP/ChemLabExportOptions.plist"
           xcodebuild -exportArchive \
             -archivePath "$RUNNER_TEMP/ChemLab.xcarchive" \
             -exportOptionsPlist "$RUNNER_TEMP/ChemLabExportOptions.plist" \
