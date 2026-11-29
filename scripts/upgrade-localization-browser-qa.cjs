@@ -33,7 +33,8 @@ const {spawn}=require('node:child_process'),assert=require('node:assert/strict')
    assert.doesNotMatch(text,/[А-Яа-яІіЇїЄєҐґ]/u,'Card '+i+' retains Ukrainian text');
   }
   let modal=await page.locator('#modalbody').innerText();
-  for(const phrase of ['Laboratory equipment','Upgrade your research modules using earned coins.','Artifacts','Themes','Close'])assert(modal.includes(phrase),'Missing English UI '+phrase);
+  for(const phrase of ['Laboratory equipment','Upgrade your research modules using earned coins.','Artifacts','Themes'])assert(modal.includes(phrase),'Missing English UI '+phrase);
+  assert.equal((await page.locator('#close').innerText()).trim(),'Close');
   assert.equal(await page.locator('html').getAttribute('lang'),'en');
   await page.reload({waitUntil:'domcontentloaded'});
   await page.locator('#lab-button').click();
