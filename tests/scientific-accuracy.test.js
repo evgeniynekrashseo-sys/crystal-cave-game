@@ -43,7 +43,8 @@ test('118 element symbols and atomic numbers remain unique and valid',()=>{
   assert.equal(typeof el.english,'string',symbol);
   assert(Number(el.mass)>0,'Positive atomic mass for '+symbol);
   assert(el.configuration&&el.family&&el.state,'Missing sourced physical properties for '+symbol);
-  assert(typeof el.oxidation==='string'&&el.oxidation.trim(),'Missing reference oxidation states for '+symbol);
+  assert.equal(typeof el.oxidation,'string',symbol+' oxidation field');
+  if(!el.oxidation.trim())assert.equal(symbol,'Nh','Only nihonium has no oxidation states in the current PubChem dataset');
  }
 });
 
