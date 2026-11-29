@@ -57,6 +57,489 @@
   const sheet=document.createElement('style');
   sheet.textContent='.chemlab-locale{display:flex;align-items:center;gap:.55rem;margin:.5rem 0 1rem;padding:.6rem;border:1px solid #608a85;border-radius:12px;color:#dcefe8}.chemlab-locale select{width:100%;min-height:42px;color:#e8faf4;background:#16333c;border:1px solid #7da6a2;border-radius:8px;padding:.4rem}.chemlab-locale span{white-space:nowrap;font-size:.9rem}'+(isRTL?'.tube-wrap,.periodic,.formula,.reaction-console{direction:ltr}':'');
   document.head.append(sheet);
+  // English gameplay phrases, longest first to keep composed status messages intact.
+  const EN_GAMEPLAY=[
+  [
+    "Рекомендований хід: колба ",
+    "Recommended move: tube "
+  ],
+  [
+    "Можливий хід: колба ",
+    "Possible move: tube "
+  ],
+  [
+    " → колба ",
+    " → tube "
+  ],
+  [
+    "спочатку обери режим",
+    "first select mode"
+  ],
+  [
+    "Розв’язок не знайдено для поточного стану. Скасуй останній хід або перезапусти місію.",
+    "No solution found for the current position. Undo the last move or restart the mission."
+  ],
+  [
+    "Немає доступних ходів. Скасуй хід або додай колбу",
+    "No moves available. Undo a move or add a tube"
+  ],
+  [
+    "Реактор готовий. Збирай формулу.",
+    "Reactor ready. Assemble the formula."
+  ],
+  [
+    "Звір режим із завданням.",
+    "Check the mode required by the mission."
+  ],
+  [
+    "Формулу вже зібрано. Очисть решту колб.",
+    "Formula assembled. Clear the remaining tubes."
+  ],
+  [
+    "Формулу вже зараховано. Тепер очисть решту колб.",
+    "Formula credited. Now clear the remaining tubes."
+  ],
+  [
+    "Колба 01 — реактор місії. Обери потрібний атом в іншій колбі.",
+    "Tube 01 is the mission reactor. Select a required atom in another tube."
+  ],
+  [
+    "Для цієї формули обери режим: ",
+    "Select the mode for this formula: "
+  ],
+  [
+    "Цього елемента вже достатньо або його немає у формулі.",
+    "This element is already complete or is not part of the formula."
+  ],
+  [
+    "Переливай на такий самий елемент або у вільну колбу.",
+    "Pour onto the same element or into an empty tube."
+  ],
+  [
+    "Переливай на такий самий елемент або в порожню колбу",
+    "Pour onto the same element or into an empty tube"
+  ],
+  [
+    "Збирай решту шарів по 4. Реактор місії вже завершено.",
+    "Collect the remaining layers in groups of 4. The mission reactor is complete."
+  ],
+  [
+    "Потрібні атоми — у колбу 01; інші шари збирай по 4.",
+    "Put the required atoms in tube 01; collect the other layers in groups of 4."
+  ],
+  [
+    " зібрано! Очисть решту колб. Нагорода нарахується після завершення експерименту.",
+    " assembled! Clear the remaining tubes. The reward is granted when the experiment is complete."
+  ],
+  [
+    ": збери потрібні атоми у колбі 01, потім очисть решту колб. Звичайний «Реактор» — окремий режим.",
+    ": assemble the required atoms in tube 01, then clear the remaining tubes. The regular Reactor is a separate mode."
+  ],
+  [
+    "Місія ",
+    "Mission "
+  ],
+  [
+    "Крок 1/2 · Перенеси потрібні атоми в колбу 01, потім очисть інші колби.",
+    "Step 1/2 · Move the required atoms into tube 01, then clear the other tubes."
+  ],
+  [
+    "Крок 2/2 · Збирай решту шарів у четвірки. Формула вже зарахована.",
+    "Step 2/2 · Collect the remaining layers in groups of four. The formula is already credited."
+  ],
+  [
+    "Бонус +45 монет за формулу буде нараховано після завершення експерименту",
+    "The +45 coin formula bonus is granted when the experiment is complete"
+  ],
+  [
+    "Звичайний «Реактор» — окремий режим і не завершує цю місію.",
+    "The regular Reactor is a separate mode and does not complete this mission."
+  ],
+  [
+    "Обери режим до додавання атомів. Це умовні правила гри.",
+    "Select a mode before adding atoms. These are game rules."
+  ],
+  [
+    "Формулу зібрано · залишилося очистити ",
+    "Formula assembled · layers left to clear: "
+  ],
+  [
+    " готова · очисть колби (",
+    " ready · clear the tubes ("
+  ],
+  [
+    "Формула ",
+    "Formula "
+  ],
+  [
+    "Збери ",
+    "Collect "
+  ],
+  [
+    " у колбі 01",
+    " in tube 01"
+  ],
+  [
+    " · ще потрібно: ",
+    " · still needed: "
+  ],
+  [
+    " шарів",
+    " layers"
+  ],
+  [
+    "Хімічна довідка",
+    "Chemistry notes"
+  ],
+  [
+    "Без активації",
+    "No activation"
+  ],
+  [
+    "Світло",
+    "Light"
+  ],
+  [
+    "Підігрів",
+    "Heat"
+  ],
+  [
+    "Охолодження",
+    "Cooling"
+  ],
+  [
+    "Каталізатор",
+    "Catalyst"
+  ],
+  [
+    "Склад речовини",
+    "Substance composition"
+  ],
+  [
+    "Серія формул",
+    "Formula series"
+  ],
+  [
+    "Режими реактора",
+    "Reactor modes"
+  ],
+  [
+    "Матеріалознавство",
+    "Materials science"
+  ],
+  [
+    "Атмосферний цикл",
+    "Atmospheric cycle"
+  ],
+  [
+    "Харчова сіль",
+    "Table salt"
+  ],
+  [
+    "Вода для поселення",
+    "Water supply"
+  ],
+  [
+    "Вуглекислий газ",
+    "Carbon dioxide"
+  ],
+  [
+    "Аміак",
+    "Ammonia"
+  ],
+  [
+    "Основа скла",
+    "Glass foundation"
+  ],
+  [
+    "Дихання долини",
+    "Breath of the valley"
+  ],
+  [
+    "Захисна кераміка",
+    "Protective ceramics"
+  ],
+  [
+    "Енергетичний резерв",
+    "Energy reserve"
+  ],
+  [
+    "Слід старої майстерні",
+    "Trace of the old workshop"
+  ],
+  [
+    "Аналіз вулканічного сліду",
+    "Volcanic trace analysis"
+  ],
+  [
+    "Атмосферна станція",
+    "Atmospheric station"
+  ],
+  [
+    "Щит над долиною",
+    "Shield above the valley"
+  ],
+  [
+    "Крос-реакція: ",
+    "Cross-reaction: "
+  ],
+  [
+    "Колба заморожена крос-реакцією до наступного успішного ходу",
+    "Tube frozen by a cross-reaction until the next successful move"
+  ],
+  [
+    "колбу заморожено на 1 хід",
+    "tube frozen for 1 move"
+  ],
+  [
+    "Кріо-замок ще активний: ",
+    "Cryo-lock still active: "
+  ],
+  [
+    "Кріо-замок відкрито",
+    "Cryo-lock released"
+  ],
+  [
+    "Реакційний лід розтанув",
+    "Reaction ice melted"
+  ],
+  [
+    "Лід розтанув · реактор знову готовий",
+    "Ice melted · reactor ready again"
+  ],
+  [
+    "Стабілізатор цієї колби приймає лише ",
+    "This tube's stabilizer only accepts "
+  ],
+  [
+    "Стабілізатор приймає лише ",
+    "Stabilizer only accepts "
+  ],
+  [
+    " обрана · обери колбу з ",
+    " selected · choose a tube with "
+  ],
+  [
+    " або порожню",
+    " or an empty tube"
+  ],
+  [
+    " відкриється через ",
+    " unlocks after "
+  ],
+  [
+    "успішні ходи",
+    "successful moves"
+  ],
+  [
+    "успішний хід",
+    "successful move"
+  ],
+  [
+    "Колба ",
+    "Tube "
+  ],
+  [
+    "Чистий синтез",
+    "Pure synthesis"
+  ],
+  [
+    "Добре! Продовжуй збирати однакові елементи",
+    "Good! Keep collecting matching elements"
+  ],
+  [
+    "Хід скасовано · монети за синтез повернено",
+    "Move undone · synthesis coins reversed"
+  ],
+  [
+    "Резервна колба готова · використано допомогу",
+    "Extra tube ready · assistance used"
+  ],
+  [
+    "Підказка: спочатку знайди колбу з вільним місцем або таким самим верхнім елементом",
+    "Hint: first find a tube with free space or the same top element"
+  ],
+  [
+    "Нова хвиля ",
+    "New wave "
+  ],
+  [
+    " · у колбах з’явилися нові елементи",
+    " · new elements added to the tubes"
+  ],
+  [
+    "ЕКСПЕРИМЕНТАЛЬНИЙ РЕАКТОР",
+    "EXPERIMENTAL REACTOR"
+  ],
+  [
+    "Полярна заморозка",
+    "Polar freeze"
+  ],
+  [
+    "Що буде, якщо…",
+    "What happens if…"
+  ],
+  [
+    "Колба реактора заморожена на один хід. Зроби будь-яке успішне переливання у головоломці.",
+    "The reactor tube is frozen for one move. Make any successful pour in the puzzle."
+  ],
+  [
+    "Обери два відкриті елементи. Зразки не витрачають фішки з ігрового поля.",
+    "Choose two discovered elements. Samples do not consume elements from the board."
+  ],
+  [
+    "Заморозка реактора до наступного ходу",
+    "Reactor frozen until the next move"
+  ],
+  [
+    "Стабільна суміш · рецепт не знайдено",
+    "Stable mixture · no recipe found"
+  ],
+  [
+    "Кожна пара приховує свою історію",
+    "Every pair has a story"
+  ],
+  [
+    "Спочатку почни наступний рівень",
+    "Start the next level first"
+  ],
+  [
+    "Реакція вже зібрана на цьому рівні",
+    "Reaction already completed on this level"
+  ],
+  [
+    "Зроби хід, щоб розморозити",
+    "Make a move to thaw"
+  ],
+  [
+    "Заряди вичерпано до наступного рівня",
+    "Charges depleted until the next level"
+  ],
+  [
+    "Запустити реакцію",
+    "Start reaction"
+  ],
+  [
+    " зарядів · нові заряди після перемоги",
+    " charges · replenished after winning"
+  ],
+  [
+    "Кожна п’ята реакція дає новий артефакт, поки колекцію не зібрано",
+    "Every fifth reaction grants a new artifact until the collection is complete"
+  ],
+  [
+    "Книга доступних рецептів",
+    "Available recipes"
+  ],
+  [
+    "Книга реакцій",
+    "Reaction book"
+  ],
+  [
+    "Ігрові рецепти та гарантовані нагороди",
+    "Game recipes and guaranteed rewards"
+  ],
+  [
+    "РЕАКЦІЯ ВІДКРИТА",
+    "REACTION DISCOVERED"
+  ],
+  [
+    "Колба реактора замерзла на один хід. Повернися до головоломки та зроби переливання.",
+    "The reactor tube is frozen for one move. Return to the puzzle and make a pour."
+  ],
+  [
+    "Інша реакція",
+    "Another reaction"
+  ],
+  [
+    "Спалах наднової",
+    "Supernova flash"
+  ],
+  [
+    "Полярне серце",
+    "Polar heart"
+  ],
+  [
+    "Золотий дощ",
+    "Golden rain"
+  ],
+  [
+    "Зоряний імпульс",
+    "Stellar pulse"
+  ],
+  [
+    "Крижаний резонанс",
+    "Icy resonance"
+  ],
+  [
+    "Сонячний осад",
+    "Solar precipitate"
+  ],
+  [
+    "Кристалічне ехо",
+    "Crystal echo"
+  ],
+  [
+    "Реліктова іскра",
+    "Relic spark"
+  ],
+  [
+    "Сонячне ядро",
+    "Solar core"
+  ],
+  [
+    "Серце полюса",
+    "Heart of the pole"
+  ],
+  [
+    "Призма світанку",
+    "Dawn prism"
+  ],
+  [
+    "Кільце орбіти",
+    "Orbital ring"
+  ],
+  [
+    "Осколок наднової",
+    "Supernova fragment"
+  ],
+  [
+    "Зерно безмежності",
+    "Seed of infinity"
+  ],
+  [
+    "Замовлення · ",
+    "Mission · "
+  ],
+  [
+    "Далі · ",
+    "Next · "
+  ],
+  [
+    "Експеримент завершено",
+    "Experiment complete"
+  ],
+  [
+    "Дослідницький цикл",
+    "Research cycle"
+  ],
+  [
+    "Після сортування: ",
+    "After sorting: "
+  ],
+  [
+    "монет",
+    "coins"
+  ],
+  [
+    "ходи",
+    "moves"
+  ],
+  [
+    "хід",
+    "move"
+  ]
+].sort((a,b)=>b[0].length-a[0].length);
   function localizeText(raw){
     const trimmed=raw.trim();if(!trimmed)return raw;
     let value=dictionary.get(trimmed);
@@ -66,7 +549,9 @@
         .replace(/(\d+) монет/g,(_,n)=>n+' '+({en:'coins',es:'monedas','pt-BR':'moedas',hi:'सिक्के',id:'koin',tr:'jeton',ja:'コイン',ko:'코인',de:'Münzen',fr:'pièces',ar:'عملة',th:'เหรียญ',vi:'xu','zh-Hans':'金币',ru:'монет'}[language]||'coins'));
       if(changed!==trimmed)value=changed;
     }
-    return value===undefined?raw:raw.replace(trimmed,value);
+    let result=value===undefined?raw:raw.replace(trimmed,value);
+    if(language==='en')for(const [source,target] of EN_GAMEPLAY)result=result.split(source).join(target);
+    return result;
   }
   function walk(element){
     if(!element||element.nodeType!==1)return;
