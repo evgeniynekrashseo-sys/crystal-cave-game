@@ -51,5 +51,15 @@ jobs:
             console.log('TARGET_BUILD='+process.env.TARGET);
             console.log('TARGET_STATUS='+JSON.stringify(found||'NOT_VISIBLE_YET'));
             console.log('RECENT_BUILD_NUMBERS='+JSON.stringify(builds.slice(0,8).map(x=>({number:x.number,state:x.state}))));
+            if(found){
+              const base='https://api.appstoreconnect.apple.com/v1/builds/'+encodeURIComponent(found.id);
+              const headers={Authorization:'Bearer '+token,Accept:'application/json'};
+              const details=await fetch(base+'/buildBetaDetail',{headers,signal:AbortSignal.timeout(30000)});
+              if(details.ok){const body=await details.json();console.log('BETA_DETAIL='+JSON.stringify({internalBuildState:body.data?.attributes?.internalBuildState,externalBuildState:body.data?.attributes?.externalBuildState,autoNotifyEnabled:body.data?.attributes?.autoNotifyEnabled}));}
+              else console.log('BETA_DETAIL_HTTP='+details.status);
+              const groups=await fetch(base+'/betaGroups?limit=40',{headers,signal:AbortSignal.timeout(30000)});
+              if(groups.ok){const body=await groups.json();console.log('ASSIGNED_BETA_GROUPS='+JSON.stringify((body.data||[]).map(x=>({name:x.attributes?.name,internal:x.attributes?.isInternalGroup}))));}
+              else console.log('ASSIGNED_BETA_GROUPS_HTTP='+groups.status);
+            }
           }
           NODE
