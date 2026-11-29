@@ -1,9 +1,9 @@
 import {readPreferences,PREF_KEY,makeBackup,restoreBackup} from './preferences.js?v=58';
-import {missionsFor,createMission,formulaMove,settleMission,missionProgress,recommendedMissionMove,REACTION_MODES,conditionReady,missionTier} from './mission.js?v=59';
+import {missionsFor,createMission,formulaMove,settleMission,missionProgress,recommendedMissionMove,REACTION_MODES,conditionReady,missionTier} from './mission.js?v=60';
 import {LiquidRenderer,bubblingSound} from './liquid.js?v=58';
 import {initExpansion} from './expansion.js?v=27';
-import {tint,NAMES} from './progression.js?v=27';
-import {experimentChallenge,experimentResult,clone,collectCompleted,completionReward,levelOutcome,createCertifiedLevel,budget,normalize,mechanicBlock,moveWithMechanics} from './engine.js?v=59';
+import {tint,NAMES} from './progression.js?v=60';
+import {experimentChallenge,experimentResult,clone,collectCompleted,completionReward,levelOutcome,createCertifiedLevel,budget,normalize,mechanicBlock,moveWithMechanics} from './engine.js?v=60';
 const $=id=>document.getElementById(id);let save;try{save=normalize(JSON.parse(localStorage.getItem('chemlab_lab_v50')))}catch{save=normalize(null)}
 const prefs={...readPreferences(),cityEnabled:false};let reactionMode='none';
 const liquid=new LiquidRenderer(prefs.liquidMotion);
@@ -282,6 +282,6 @@ $('settings').onclick=()=>{modal(`<h2>Лабораторія</h2><p>Збери 4
 try{sound=localStorage.getItem('chemlab_lab_sound')!=='false';const s=localStorage.getItem('chemlab_lab_cosmetic');const thresholds={default:0,neon:3,violet:6,gold:10};if(s in thresholds&&save.nug>=thresholds[s])$('game').dataset.skin=s}catch{}
 world=initExpansion({core:()=>save,persist,render,modal,say,tone,attempt:()=>({ended,locked})});
 function showTutorial(){let seen=false;try{seen=localStorage.getItem('chemlab_lab_tutorial_v1')==='1'}catch{}if(seen)return;modal(`<div class="eyebrow">ЛАСКАВО ПРОСИМО ДО CHEMLAB</div><div class="tutorial-orb">⚗</div><h2>Твоя ціль — відкрити 118 елементів</h2><p>Сортуй елементи у пробірках, збирай по 4 однакові шари та запускай синтез. Завершені групи зникають і дають монети.</p><div class="tutorial-steps"><div><b>1</b><span>Торкнись пробірки, щоб взяти верхній шар.</span></div><div><b>2</b><span>Перелий його на такий самий елемент або в порожню колбу.</span></div><div><b>3</b><span>Відкривай елементи на карті, проводь реакції та вдосконалюй лабораторію.</span></div></div><p class="fine">Реакції позначені як наукові формули; деякі ефекти — ігрова симуляція для безпечного навчання.</p><button class="primary" id="tutorial-go">Почати перший експеримент →</button>`);$('tutorial-go').onclick=()=>{try{localStorage.setItem('chemlab_lab_tutorial_v1','1')}catch{}$('modal').close();say('Підказка: спочатку знайди колбу з вільним місцем або таким самим верхнім елементом')};}
-start();showTutorial();if('serviceWorker'in navigator&&!window.Capacitor?.isNativePlatform?.())navigator.serviceWorker.register('./sw.js?v=59').catch(()=>{});
+start();showTutorial();if('serviceWorker'in navigator&&!window.Capacitor?.isNativePlatform?.())navigator.serviceWorker.register('./sw.js?v=60').catch(()=>{});
 
 
