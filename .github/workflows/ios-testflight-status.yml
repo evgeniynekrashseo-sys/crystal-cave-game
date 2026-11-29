@@ -37,10 +37,13 @@ jobs:
           const token=data+'.'+sign('sha256',Buffer.from(data),{key,dsaEncoding:'ieee-p1363'}).toString('base64url');
           const url=new URL('https://api.appstoreconnect.apple.com/v1/apps/6834574635/builds');
           url.searchParams.set('limit','100');
-          url.searchParams.set('sort','-uploadedDate');
-          url.searchParams.set('fields[builds]','version,uploadedDate,processingState,expired,expirationDate,buildAudienceType');
           const res=await fetch(url,{headers:{Authorization:'Bearer '+token,Accept:'application/json'},signal:AbortSignal.timeout(30000)});
-          if(!res.ok){console.error('ASC_STATUS_HTTP='+res.status);process.exitCode=1;}
+          if(!res.ok){
+            const errBody=await res.json().catch(()=>({}));
+            console.error('ASC_STATUS_HTTP='+res.status);
+            console.error('ASC_ERROR_CODES='+JSON.stringify((errBody.errors||[]).map(x=>({code:x.code,title:x.title,detail:x.detail?.slice(0,160)}))));
+            process.exitCode=1;
+          }
           else{
             const obj=await res.json();
             const builds=(obj.data||[]).map(x=>({id:x.id,number:x.attributes?.version,state:x.attributes?.processingState,uploaded:x.attributes?.uploadedDate,expired:x.attributes?.expired,audience:x.attributes?.buildAudienceType}));
