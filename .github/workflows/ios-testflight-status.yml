@@ -1,0 +1,52 @@
+name: ChemLab TestFlight processing status
+on:
+  workflow_dispatch:
+    inputs:
+      build_number:
+        description: 'App Store Connect build number (read-only)'
+        required: true
+        default: '508'
+        type: string
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    environment: ios-release
+    timeout-minutes: 6
+    env:
+      ASC_P8_B64: ${{ secrets.CHEMLAB_ASC_API_KEY_P8_B64 }}
+      ASC_KEY_ID: ${{ secrets.CHEMLAB_ASC_KEY_ID }}
+      ASC_ISSUER: ${{ secrets.CHEMLAB_ASC_ISSUER_ID }}
+      TARGET: ${{ inputs.build_number }}
+    steps:
+      - name: Read Apple processing state (no writes, no secret output)
+        shell: bash
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const {sign,createPrivateKey}=require('node:crypto');
+          for(const name of ['ASC_P8_B64','ASC_KEY_ID','ASC_ISSUER','TARGET'])
+            if(!process.env[name])throw Error('Missing protected variable '+name);
+          const encode=o=>Buffer.from(JSON.stringify(o)).toString('base64url');
+          const now=Math.floor(Date.now()/1000);
+          const payload=encode({iss:process.env.ASC_ISSUER,iat:now,exp:now+600,aud:'appstoreconnect-v1'});
+          const head=encode({alg:'ES256',kid:process.env.ASC_KEY_ID,typ:'JWT'});
+          const data=head+'.'+payload;
+          const key=createPrivateKey(Buffer.from(process.env.ASC_P8_B64,'base64'));
+          const token=data+'.'+sign('sha256',Buffer.from(data),{key,dsaEncoding:'ieee-p1363'}).toString('base64url');
+          const url=new URL('https://api.appstoreconnect.apple.com/v1/apps/6834574635/builds');
+          url.searchParams.set('limit','100');
+          url.searchParams.set('sort','-uploadedDate');
+          url.searchParams.set('fields[builds]','version,uploadedDate,processingState,expired,expirationDate,buildAudienceType');
+          const res=await fetch(url,{headers:{Authorization:'Bearer '+token,Accept:'application/json'},signal:AbortSignal.timeout(30000)});
+          if(!res.ok){console.error('ASC_STATUS_HTTP='+res.status);process.exitCode=1;}
+          else{
+            const obj=await res.json();
+            const builds=(obj.data||[]).map(x=>({id:x.id,number:x.attributes?.version,state:x.attributes?.processingState,uploaded:x.attributes?.uploadedDate,expired:x.attributes?.expired,audience:x.attributes?.buildAudienceType}));
+            const found=builds.find(x=>x.number===process.env.TARGET);
+            console.log('TARGET_BUILD='+process.env.TARGET);
+            console.log('TARGET_STATUS='+JSON.stringify(found||'NOT_VISIBLE_YET'));
+            console.log('RECENT_BUILD_NUMBERS='+JSON.stringify(builds.slice(0,8).map(x=>({number:x.number,state:x.state}))));
+          }
+          NODE
