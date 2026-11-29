@@ -540,8 +540,24 @@
     "move"
   ]
 ].sort((a,b)=>b[0].length-a[0].length);
+  // The upgrade cards are rendered dynamically from progression.js.
+  // Translate complete text nodes before generic coin-count substitutions:
+  // otherwise `+5 монет ...` becomes a mixed-language `+5 coins ...`.
+  const EN_MODULES=new Map([
+    ['Збирач осаду','Precipitate Collector'],
+    ['Спектрометр','Spectrometer'],
+    ['+5 монет за кожну реакцію на ступінь','+5 coins per reaction per upgrade tier'],
+    ['+1 реакція на рівень на ступінь','+1 reaction per game level per upgrade tier'],
+    ['+1 кристал за кристалічну реакцію на ступінь','+1 crystal per crystal reaction per upgrade tier']
+  ]);
   function localizeText(raw){
     const trimmed=raw.trim();if(!trimmed)return raw;
+    if(language==='en'){
+      const upgradeText=EN_MODULES.get(trimmed);
+      if(upgradeText)return raw.replace(trimmed,upgradeText);
+      const tier=trimmed.match(/^Ступінь\s+(\d+)\s*\/\s*(\d+)$/u);
+      if(tier)return raw.replace(trimmed,`Tier ${tier[1]} / ${tier[2]}`);
+    }
     let value=dictionary.get(trimmed);
     if(value===undefined && language!=='uk'){
       // Constrained dynamic prefixes; preserve chemistry symbols and numeric values.
