@@ -1,0 +1,27 @@
+name: ChemLab science reference QA
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scientific-accuracy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Validate educational chemistry and formula tests
+        run: node --test tests/scientific-accuracy.test.js
+      - name: Cross-check 118 elements with live PubChem
+        run: npm run qa:science
+      - name: Preserve scientific evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chemlab-science-reference
+          path: qa-output/science-reference.json
+          if-no-files-found: warn
