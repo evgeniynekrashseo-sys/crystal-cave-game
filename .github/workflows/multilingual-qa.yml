@@ -1,0 +1,48 @@
+name: ChemLab full multilingual QA
+on:
+  pull_request:
+    paths:
+      - 'scripts/lab-localization.js'
+      - 'scripts/build-lab.mjs'
+      - 'scripts/full-i18n-*.cjs'
+      - 'dist/i18n/**'
+      - 'dist/lab/**'
+      - 'dist/lab-localization.js'
+      - 'dist/index.html'
+      - 'tests/full-game-i18n.test.js'
+      - '.github/workflows/multilingual-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sixteen-language-qa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Unit, chemistry, missions and language-catalog checks
+        run: npm ci && npm test
+      - name: Install headless Chromium for actual interface testing
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Verify all 16 languages and artifact screens
+        env:
+          PLAYWRIGHT_PATH: ${{ github.workspace }}/node_modules/playwright
+        run: node scripts/full-i18n-browser-qa.cjs
+      - name: Verify 80 localized lab modals
+        env:
+          PLAYWRIGHT_PATH: ${{ github.workspace }}/node_modules/playwright
+        run: node scripts/full-i18n-modal-qa.cjs
+      - name: Verify full-game settings and city view
+        env:
+          PLAYWRIGHT_PATH: ${{ github.workspace }}/node_modules/playwright
+        run: node scripts/full-i18n-city-qa.cjs
+      - name: Verify city-free lab save isolation and offline reload
+        env:
+          PLAYWRIGHT_PATH: ${{ github.workspace }}/node_modules/playwright
+        run: node scripts/lab-browser-qa.cjs
