@@ -13,7 +13,7 @@ function translator(locale){
   MutationObserver:class{},globalThis:null
  };
  context.globalThis=context;
- vm.runInNewContext(source.replace('  const start=()=>{','  globalThis.translate=localizeText;\n  const start=()=>{'),context);
+ vm.runInNewContext(source.replace('  const start=async()=>{','  globalThis.translate=localizeText;\n  const start=async()=>{'),context);
  return context.translate;
 }
 

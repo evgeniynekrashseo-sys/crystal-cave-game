@@ -50,6 +50,38 @@
   const data=TEXT[language].split('|');
   if(data.length!==BASE.length)throw new Error('ChemLab: incomplete UI locale '+language);
   const dictionary=new Map(BASE.map((phrase,index)=>[phrase,data[index]]));
+  // Catalogs are static and bundled: translation never sends progress or data off-device.
+  const catalogBase=()=>new URL('./i18n/',document.currentScript?.src||document.baseURI);
+  const sourceLetters=/[А-Яа-яІіЇїЄєҐґ]/u;
+  let fullCatalog=new Map(),catalogPhrases=[],catalogShortWords=[];
+  const LANGUAGE_LABELS={
+    uk:'Мова',en:'Language',es:'Idioma','pt-BR':'Idioma',hi:'भाषा',id:'Bahasa',tr:'Dil',
+    ja:'言語',ko:'언어',de:'Sprache',fr:'Langue',ar:'اللغة',th:'ภาษา',
+    vi:'Ngôn ngữ','zh-Hans':'语言',ru:'Язык'
+  };
+  const loadCatalog=async()=>{
+    if(language==='uk')return;
+    try{
+      const response=await fetch(new URL(language+'.json',catalogBase()),{cache:'force-cache'});
+      if(!response.ok)throw new Error('HTTP '+response.status);
+      const json=await response.json();
+      for(const [source,value] of Object.entries(json)){
+        if(sourceLetters.test(source)&&typeof value==='string'&&value.trim())fullCatalog.set(source,value);
+      }
+      // Older HTML template fragments can leave a leading tag delimiter in
+      // the extracted source; register the actual visible text as an alias.
+      for(const [source,target] of [...fullCatalog]){
+        if(source.startsWith('>')&&source.length>5){
+          const clean=source.slice(1),translated=target.startsWith('>')?target.slice(1):target;
+          if(!fullCatalog.has(clean))fullCatalog.set(clean,translated);
+        }
+      }
+      catalogPhrases=[...fullCatalog].filter(([source,target])=>source.length>=4&&source!==target).sort((a,b)=>b[0].length-a[0].length);
+      catalogShortWords=[...fullCatalog].filter(([source,target])=>source.length>=2&&source.length<4&&/^[а-яіїєґ]+$/iu.test(source)&&source!==target);
+    }catch(error){
+      console.warn('ChemLab locale catalog unavailable; using built-in UI fallback',language,error.message);
+    }
+  };
   document.documentElement.lang=language;
   if(language==='ar')document.documentElement.dir='rtl';
   if(language!=='uk')document.title='ChemLab — '+data[0];
@@ -558,29 +590,50 @@
       const tier=trimmed.match(/^Ступінь\s+(\d+)\s*\/\s*(\d+)$/u);
       if(tier)return raw.replace(trimmed,`Tier ${tier[1]} / ${tier[2]}`);
     }
-    let value=dictionary.get(trimmed);
-    if(value===undefined && language!=='uk'){
-      // Constrained dynamic prefixes; preserve chemistry symbols and numeric values.
-      const changed=trimmed.replace(/^Дослідження (?=[A-Za-z])/,(m)=>({en:'Research ',es:'Investigación ','pt-BR':'Pesquisa ',hi:'अनुसंधान ',id:'Penelitian ',tr:'Araştırma ',ja:'研究 ',ko:'연구 ',de:'Forschung ',fr:'Recherche ',ar:'بحث ',th:'วิจัย ',vi:'Nghiên cứu ','zh-Hans':'研究 ',ru:'Исследование '}[language]||m))
-        .replace(/(\d+) монет/g,(_,n)=>n+' '+({en:'coins',es:'monedas','pt-BR':'moedas',hi:'सिक्के',id:'koin',tr:'jeton',ja:'コイン',ko:'코인',de:'Münzen',fr:'pièces',ar:'عملة',th:'เหรียญ',vi:'xu','zh-Hans':'金币',ru:'монет'}[language]||'coins'));
-      if(changed!==trimmed)value=changed;
+    if(language==='uk')return raw;
+    const stable=dictionary.get(trimmed)||fullCatalog.get(trimmed);
+    if(stable!==undefined)return raw.replace(trimmed,stable);
+    // Rendered text may interpolate dynamic numbers, symbols and formula counts.
+    // Translate static parts longest-first; keep actual gameplay values untouched.
+    let result=raw;
+    if(sourceLetters.test(result)){
+      for(const [source,target] of catalogPhrases){
+        if(result.includes(source))result=result.split(source).join(target);
+      }
     }
-    let result=value===undefined?raw:raw.replace(trimmed,value);
-    if(language==='en')for(const [source,target] of EN_GAMEPLAY)result=result.split(source).join(target);
+    // Dynamic values (for example calm motion: yes/no) can be 2-3 letters;
+    // replace whole Ukrainian words only, never substrings of other words.
+    if(sourceLetters.test(result)){
+      for(const [source,target] of catalogShortWords){
+        if(!result.includes(source))continue;
+        const boundary=new RegExp('(^|[^\\p{L}])'+source+'(?=$|[^\\p{L}])','gu');
+        result=result.replace(boundary,(_whole,lead)=>lead+target);
+      }
+    }
+    if(language==='en')for(const [source,target] of EN_GAMEPLAY){
+      if(result.includes(source))result=result.split(source).join(target);
+    }
+    if(sourceLetters.test(result)){
+      result=result.replace(/^Дослідження (?=[A-Za-z])/,(m)=>({en:'Research ',es:'Investigación ','pt-BR':'Pesquisa ',hi:'अनुसंधान ',id:'Penelitian ',tr:'Araştırma ',ja:'研究 ',ko:'연구 ',de:'Forschung ',fr:'Recherche ',ar:'بحث ',th:'วิจัย ',vi:'Nghiên cứu ','zh-Hans':'研究 ',ru:'Исследование '}[language]||m))
+        .replace(/(d+) монет/g,(_,n)=>n+' '+({en:'coins',es:'monedas','pt-BR':'moedas',hi:'सिक्के',id:'koin',tr:'jeton',ja:'コイン',ko:'코인',de:'Münzen',fr:'pièces',ar:'عملة',th:'เหรียญ',vi:'xu','zh-Hans':'金币',ru:'монет'}[language]||'coins'));
+    }
     return result;
   }
   function walk(element){
     if(!element||element.nodeType!==1)return;
     if(element.closest?.('script,style,textarea,code,.token,.tube-number'))return;
-    if(element.getAttribute('aria-label')){
-      const before=element.getAttribute('aria-label');const after=localizeText(before);
-      if(before!==after)element.setAttribute('aria-label',after);
+    for(const name of ['aria-label','aria-description','title','placeholder','alt']){
+      if(!element.hasAttribute?.(name))continue;
+      const before=element.getAttribute(name),after=localizeText(before);
+      if(before!==after)element.setAttribute(name,after);
     }
     const tree=document.createTreeWalker(element,NodeFilter.SHOW_TEXT);
     let node;
     while((node=tree.nextNode())){
       if(node.parentElement?.closest('script,style,textarea,code,.token,.tube-number'))continue;
+      if(lastTranslated.get(node)===node.nodeValue)continue;
       const changed=localizeText(node.nodeValue);
+      lastTranslated.set(node,changed);
       if(changed!==node.nodeValue)node.nodeValue=changed;
     }
   }
@@ -589,13 +642,14 @@
     if(!host||!host.querySelector('#backup-export')||host.querySelector('#chemlab-locale'))return;
     const label=document.createElement('label');
     label.id='chemlab-locale';label.className='chemlab-locale';
-    const span=document.createElement('span');span.textContent='🌐 Language';
+    const span=document.createElement('span');span.textContent='🌐 '+LANGUAGE_LABELS[language];
     const select=document.createElement('select');select.setAttribute('aria-label','Game language');
     for(const [code,name] of LANGUAGES){const option=document.createElement('option');option.value=code;option.textContent=name;select.append(option);}
     select.value=language;
     select.onchange=()=>{try{localStorage.setItem(KEY,select.value)}catch{}location.reload();};
     label.append(span,select);host.prepend(label);
   }
+  const lastTranslated=new WeakMap();
   let pending=new Set(),scheduled=false;
   function flush(){
     scheduled=false;
@@ -605,15 +659,17 @@
   const observer=new MutationObserver(records=>{
     for(const record of records){
       if(record.type==='characterData')pending.add(record.target);
+      else if(record.type==='attributes')pending.add(record.target);
       else if(record.type==='childList') {
         if(record.addedNodes.length)for(const node of record.addedNodes)pending.add(node);
       }
     }
     if(!scheduled&&pending.size){scheduled=true;queueMicrotask(flush);}
   });
-  const start=()=>{
+  const start=async()=>{
+    await loadCatalog();
     walk(document.body);addLanguagePicker();
-    observer.observe(document.body,{childList:true,characterData:true,subtree:true});
+    observer.observe(document.body,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['aria-label','aria-description','title','placeholder','alt']});
   };
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});
   else start();

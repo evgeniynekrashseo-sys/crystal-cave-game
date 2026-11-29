@@ -7,7 +7,7 @@ import {RECIPES,ARTIFACTS} from '../dist/progression.js';
 function translator(locale){
  const source=readFileSync(new URL('../scripts/lab-localization.js',import.meta.url),'utf8');
  const context={localStorage:{getItem:()=>locale},navigator:{language:'uk'},document:{documentElement:{},head:{append(){}},createElement:()=>({}),readyState:'loading',addEventListener(){}},MutationObserver:class{},globalThis:null};context.globalThis=context;
- vm.runInNewContext(source.replace('  const start=()=>{','  globalThis.translate=localizeText;\n  const start=()=>{'),context);return context.translate;
+ vm.runInNewContext(source.replace('  const start=async()=>{','  globalThis.translate=localizeText;\n  const start=async()=>{'),context);return context.translate;
 }
 test('English hints and reaction phases contain no Ukrainian and preserve formula/counts',()=>{
  const t=translator('en');
