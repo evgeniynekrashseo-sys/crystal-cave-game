@@ -14,7 +14,8 @@ export const CHEMISTRY={
  'C+O':{equation:'C + O₂ → CO₂',product:'вуглекислий газ',note:'Повне горіння вуглецю за наявності кисню.'},
  'Fe+O':{equation:'4Fe + 3O₂ → 2Fe₂O₃',product:'оксид заліза(III)',note:'Окиснення заліза киснем.'}
 };
-export const chemistryFor=(a,b)=>CHEMISTRY[[a,b].sort().join('+')]||null;
+// Scientific equations are symmetrical in the selected elements. Gameplay recipes keep their own fantasy effects.
+export const chemistryFor=(a,b)=>CHEMISTRY[[a,b].join('+')]||CHEMISTRY[[b,a].join('+')]||null;
 export const UPGRADES=[{id:'collector',name:'Збирач осаду',icon:'✦',description:'+5 монет за кожну реакцію на ступінь',base:120},{id:'reactor',name:'Реактор',icon:'◉',description:'+1 реакція на рівень на ступінь',base:180},{id:'spectrometer',name:'Спектрометр',icon:'◈',description:'+1 кристал за кристалічну реакцію на ступінь',base:160}];
 export const utcDay=(date=new Date())=>date.toISOString().slice(0,10);
 const int=(x,d=0)=>Number.isFinite(x)?Math.max(0,Math.floor(x)):d;

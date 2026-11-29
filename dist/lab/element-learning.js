@@ -1,6 +1,28 @@
 import {ELEMENTS} from './elements-data.js?v=27';
 export const FAMILY={'Nonmetal':'Неметал','Noble gas':'Благородний газ','Alkali metal':'Лужний метал','Alkaline earth metal':'Лужноземельний метал','Metalloid':'Металоїд','Halogen':'Галоген','Transition metal':'Перехідний метал','Post-transition metal':'Постперехідний метал','Lanthanide':'Лантаноїд','Actinide':'Актиноїд'};
 const aliases={H:'водень',C:'вуглець',N:'азот',O:'кисень',F:'фтор',Si:'кремній',S:'сірка',Fe:'залізо',Cu:'мідь',Ag:'срібло',Sn:'олово',Sb:'сурма',Au:'золото',Hg:'ртуть',Pb:'свинець'};
+// Context-specific school-level valence examples; NOT a universal valence of an element.
+// Ionic examples describe the formal school convention and identify the actual ion charge.
+const VALENCE_EXAMPLES={
+ H:'I у H₂O (ковалентний зв’язок)',
+ O:'II у H₂O та CO₂ (ковалентний зв’язок)',
+ C:'IV у CO₂ (ковалентний зв’язок)',
+ N:'III у NH₃ (ковалентний зв’язок)',
+ Na:'I у NaCl (йонна модель, Na⁺)',
+ Cl:'I у NaCl (йонна модель, Cl⁻)',
+ Mg:'II у MgO (йонна модель, Mg²⁺)',
+ Fe:'II у FeO (Fe²⁺), III у Fe₂O₃ (Fe³⁺)',
+ Si:'IV у SiO₂ (сітчаста ковалентна структура)',
+ S:'IV у SO₂ (шкільна модель)',
+ P:'III у PCl₃, V у PCl₅ (спрощена модель)',
+ F:'I у HF (ковалентний зв’язок)',
+ Li:'I у LiF (йонна модель, Li⁺)',
+ K:'I у KCl (йонна модель, K⁺)',
+ Ca:'II у CaO (йонна модель, Ca²⁺)',
+ Al:'III у Al₂O₃ (спрощена модель)',
+ Cu:'I у Cu₂O, II у CuO (йонні моделі)',
+ Zn:'II у ZnO (йонна модель)'
+};
 const facts={
  H:'Два атоми Гідрогену й один Оксигену утворюють молекулу води H₂O. Водень також потрібний для виробництва аміаку.',
  He:'Гелій дуже мало реагує з іншими речовинами. Рідкий гелій використовують для охолодження надпровідних магнітів.',
@@ -20,6 +42,7 @@ const facts={
  S:'Сульфур входить до деяких амінокислот. Сульфати й сірка як проста речовина мають різні властивості.',
  Cl:'Хлорвмісні реагенти застосовують для знезараження води за контрольованих умов. Відкриття елемента саме по собі не очищує воду.',
  Ar:'Аргон малоактивний. Захисне аргонове середовище використовують під час зварювання.',
+ Xe:'Ксенон утворює сполуки, зокрема XeF₂, де має ступінь окиснення +2. Перелік ступенів окиснення в таблиці PubChem не є вичерпним.',
  K:'Іони Калію важливі для рослин. Калійні добрива містять його сполуки, а не шматочки металу.',
  Ca:'Кальцій входить до складу вапняку CaCO₃. Його сполуки важливі для будівельних матеріалів.',
  Fe:'Сталь — сплав на основі заліза з вуглецем та іншими добавками. Її властивості залежать від складу й обробки.',
@@ -28,5 +51,5 @@ const facts={
  Ag:'Срібло дуже добре проводить електричний струм. Його застосовують у контактах та електроніці.',
  Au:'Золото стійке до багатьох хімічних впливів, тому тонкі золоті покриття використовують в електричних контактах.'
 };
-export function elementLesson(symbol){const e=ELEMENTS[symbol];if(!e)return null;const family=FAMILY[e.family]||e.family||'Класифікація уточнюється';return {...e,symbol,alias:aliases[symbol],family,state:({Solid:'Твердий',Liquid:'Рідкий',Gas:'Газоподібний',Unknown:'Не встановлено','Expected to be a Solid':'Очікується твердий стан','Expected to be a Gas':'Очікується газоподібний стан'}[e.state]||e.state||'Не встановлено'),fact:facts[symbol]||`Це ${e.number}-й елемент періодичної системи. Його атом визначають саме ${e.number} протонів у ядрі; зміна кількості нейтронів утворює інший ізотоп цього самого елемента.`,source:'https://pubchem.ncbi.nlm.nih.gov/element/'+e.number};}
-export function lessonHTML(symbol){const e=elementLesson(symbol);if(!e)return '';return `<section class="element-lesson"><p class="element-alias">${e.alias?'Проста речовина: '+e.alias+'. ':''}${e.family}</p><dl><div><dt>Атомний номер</dt><dd>${e.number}</dd></div><div><dt>Атомна маса, u</dt><dd>${e.mass}</dd></div><div><dt>Протонів у ядрі</dt><dd>${e.number}</dd></div><div><dt>Електронів у нейтральному атомі</dt><dd>${e.number}</dd></div></dl><p><b>Коротко про елемент</b><br>${e.fact}</p><details><summary>Ще трохи хімії</summary><p>Стан за стандартних умов: ${e.state}. Для надважких елементів стан може бути передбаченим.</p><p>Ступені окиснення: ${e.oxidation||'дані не наведено'}. Це не те саме, що валентність.</p><p>Електронна конфігурація: <code>${e.configuration||'дані не наведено'}</code></p><p>Маса наведена за PubChem. Для радіоактивних елементів вона може стосуватися окремого ізотопу, а не середнього природного складу.</p><a href="${e.source}" target="_blank" rel="noopener noreferrer">Довідка PubChem</a></details><div class="element-check"><b>Перевір себе</b><p>Що означає число ${e.number} біля ${symbol}?</p><button data-answer="yes">Кількість протонів</button><button data-answer="no">Кількість нейтронів</button><p id="lesson-result" role="status"></p></div></section>`;}
+export function elementLesson(symbol){const e=ELEMENTS[symbol];if(!e)return null;const family=FAMILY[e.family]||e.family||'Класифікація уточнюється';return {...e,symbol,alias:aliases[symbol],valenceExample:VALENCE_EXAMPLES[symbol]||null,family,state:({Solid:'Твердий',Liquid:'Рідкий',Gas:'Газоподібний',Unknown:'Не встановлено','Expected to be a Solid':'Очікується твердий стан','Expected to be a Gas':'Очікується газоподібний стан'}[e.state]||e.state||'Не встановлено'),fact:facts[symbol]||`Це ${e.number}-й елемент періодичної системи. Його атом визначають саме ${e.number} протонів у ядрі; зміна кількості нейтронів утворює інший ізотоп цього самого елемента.`,source:'https://pubchem.ncbi.nlm.nih.gov/element/'+e.number};}
+export function lessonHTML(symbol){const e=elementLesson(symbol);if(!e)return '';return `<section class="element-lesson"><p class="element-alias">${e.alias?'Проста речовина: '+e.alias+'. ':''}${e.family}</p><dl><div><dt>Атомний номер</dt><dd>${e.number}</dd></div><div><dt>Атомна маса, u</dt><dd>${e.mass}</dd></div><div><dt>Протонів у ядрі</dt><dd>${e.number}</dd></div><div><dt>Електронів у нейтральному атомі</dt><dd>${e.number}</dd></div></dl><p><b>Коротко про елемент</b><br>${e.fact}</p><details><summary>Ще трохи хімії</summary><p>Стан за стандартних умов: ${e.state}. Для надважких елементів стан може бути передбаченим.</p><p>Ступені окиснення за PubChem: ${e.oxidation||'дані не наведено'}. Перелік може бути неповним і не означає валентність.</p><p>${e.valenceExample?'Приклад валентності в конкретній сполуці: '+e.valenceExample+'.':'Валентність визначається в конкретному хімічному оточенні; одного універсального значення для цього елемента не наводимо.'}</p><p>Електронна конфігурація: <code>${e.configuration||'дані не наведено'}</code></p><p>Маса наведена за PubChem. Для радіоактивних елементів вона може стосуватися окремого ізотопу, а не середнього природного складу.</p><a href="${e.source}" target="_blank" rel="noopener noreferrer">Довідка PubChem</a></details><div class="element-check"><b>Перевір себе</b><p>Що означає число ${e.number} біля ${symbol}?</p><button data-answer="yes">Кількість протонів</button><button data-answer="no">Кількість нейтронів</button><p id="lesson-result" role="status"></p></div></section>`;}
