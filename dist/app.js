@@ -4,7 +4,7 @@ import {LiquidRenderer,bubblingSound} from './liquid.js?v=58';
 import {initCity} from './city.js?v=56';
 import {initExpansion} from './expansion.js?v=27';
 import {tint,NAMES} from './progression.js?v=60';
-import {experimentChallenge,experimentResult,clone,collectCompleted,completionReward,levelOutcome,createCertifiedLevel,budget,normalize,mechanicBlock,moveWithMechanics} from './engine.js?v=59';
+import {experimentChallenge,experimentResult,clone,collectCompleted,completionReward,levelOutcome,createCertifiedLevel,budget,normalize,mechanicBlock,moveWithMechanics} from './engine.js?v=60';
 const $=id=>document.getElementById(id);let save;try{save=normalize(JSON.parse(localStorage.getItem('chemlab_v50')))}catch{save=normalize(null)}
 const prefs=readPreferences();let reactionMode='none';
 const liquid=new LiquidRenderer(prefs.liquidMotion);
