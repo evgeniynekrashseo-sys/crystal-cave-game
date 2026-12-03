@@ -13,6 +13,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -20,9 +21,81 @@ jobs:
         run: |
           npm ci
           npm run native:lab -- ios
+      - name: Install a simulator-only gameplay probe
+        run: |
+          set -euo pipefail
+          git diff --exit-code d1895b5eace968a960b9babc6a0dc5506fe069b5 HEAD -- dist scripts ios package.json package-lock.json capacitor.config.json
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('ios/App/App/SceneDelegate.swift')
+          s = p.read_text()
+          anchor = '        window?.makeKeyAndVisible()'
+          assert s.count(anchor) == 1
+          s = 'import WebKit\n' + s.replace(anchor, anchor + '\n#if targetEnvironment(simulator)\n        screenshotProbe()\n#endif')
+          s += r'''
+          #if targetEnvironment(simulator)
+          private extension SceneDelegate {
+              func screenshotProbe(_ tries: Int = 0, _ streak: Int = 0) {
+                  guard tries < 110 else { return }
+                  DispatchQueue.main.asyncAfter(deadline: .now() + 0.75) { [weak self] in
+                      guard let self = self else { return }
+                      let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                      let status = docs.appendingPathComponent("screenshot-status.txt")
+                      guard let web = self.findShotWebView(self.window?.rootViewController?.view) else {
+                          try? "No WKWebView".write(to: status, atomically: true, encoding: .utf8)
+                          self.screenshotProbe(tries + 1)
+                          return
+                      }
+                      let js = #"""
+                      (() => {
+                        const visible = e => !!e && e.getClientRects().length > 0 &&
+                          getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none';
+                        const tutorial = document.getElementById('tutorial-go');
+                        if (visible(tutorial)) { tutorial.click(); return 'tutorial dismissed'; }
+                        const tubes = Array.from(document.querySelectorAll('[data-tube]')).filter(visible);
+                        const dialog = Array.from(document.querySelectorAll('dialog[open]')).some(visible);
+                        const inView = tubes.some(e => {
+                          const r = e.getBoundingClientRect();
+                          return r.width > 0 && r.height > 0 && r.top < innerHeight && r.bottom > 0;
+                        });
+                        if (tubes.length > 2 && inView && !dialog && document.visibilityState === 'visible')
+                          return 'PLAYABLE visibleTubes=' + tubes.length;
+                        return JSON.stringify({url:location.href,title:document.title,state:document.readyState,
+                          tubes:tubes.length,dialog,inView,visibility:document.visibilityState,
+                          viewport:[innerWidth,innerHeight],
+                          resources:performance.getEntriesByType('resource').map(e=>e.name).slice(-10)});
+                      })()
+                      """#
+                      web.evaluateJavaScript(js) { result, error in
+                          let value = (result as? String) ?? error?.localizedDescription ?? "No JS result"
+                          try? value.write(to: status, atomically: true, encoding: .utf8)
+                          let hits = value.hasPrefix("PLAYABLE visibleTubes=") ? streak + 1 : 0
+                          if hits >= 2 {
+                              try? value.write(to: docs.appendingPathComponent("screenshot-ready.txt"),
+                                               atomically: true, encoding: .utf8)
+                          } else {
+                              self.screenshotProbe(tries + 1, hits)
+                          }
+                      }
+                  }
+              }
+              func findShotWebView(_ view: UIView?) -> WKWebView? {
+                  guard let view = view else { return nil }
+                  if let web = view as? WKWebView { return web }
+                  for child in view.subviews {
+                      if let found = findShotWebView(child) { return found }
+                  }
+                  return nil
+              }
+          }
+          #endif
+          '''
+          p.write_text(s)
+          PY
       - name: Build and launch ChemLab in iPad Simulator
         run: |
           set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/diagnostics"
           xcodebuild -version
           xcrun simctl list devices available
           device="$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries | sort_by(.key | split("-")[-2:] | map(tonumber)) | reverse[] | .value[] | select(.isAvailable and (.name | test("^iPad (Pro|Air) 13-inch")))] | sort_by(if (.name | test("Pro")) then 0 else 1 end) | .[0].udid // empty')"
@@ -33,10 +106,30 @@ jobs:
           app="$RUNNER_TEMP/chemlab-ios/Build/Products/Debug-iphonesimulator/App.app"
           bundle="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")"
           xcrun simctl install "$device" "$app"
+          xcrun simctl status_bar "$device" override --time '9:41' || true
           xcrun simctl launch "$device" "$bundle"
+          data="$(xcrun simctl get_app_container "$device" "$bundle" data)"
           mkdir -p screenshots
-          sleep 12
-          xcrun simctl io "$device" screenshot screenshots/ChemLab-iPad-13.png
+          shot=screenshots/ChemLab-iPad-13.png
+          for i in $(seq 1 45); do
+            if test -s "$data/Documents/screenshot-ready.txt"; then
+              cat "$data/Documents/screenshot-ready.txt"; echo
+              xcrun simctl io "$device" screenshot "$shot"
+              break
+            fi
+            if [ "$i" = 6 ] || [ "$i" = 21 ]; then
+              xcrun simctl io "$device" screenshot "$RUNNER_TEMP/diagnostics/diagnostic-$i.png" || true
+            fi
+            if [ $((i % 5)) = 0 ]; then cat "$data/Documents/screenshot-status.txt" 2>/dev/null || true; echo; fi
+            sleep 2
+          done
+          if ! test -s "$shot"; then
+            xcrun simctl io "$device" screenshot "$RUNNER_TEMP/diagnostics/timeout.png" || true
+            cp "$data/Documents/screenshot-status.txt" "$RUNNER_TEMP/diagnostics/" 2>/dev/null || true
+            xcrun simctl spawn "$device" log show --last 4m --style compact --predicate 'process == "App" OR process BEGINSWITH "com.apple.WebKit"' > "$RUNNER_TEMP/diagnostics/simulator.log" 2>&1 || true
+            echo '::error::Gameplay did not become visible.'
+            exit 1
+          fi
           sips -g pixelWidth -g pixelHeight screenshots/ChemLab-iPad-13.png
           w="$(sips -g pixelWidth screenshots/ChemLab-iPad-13.png | awk '/pixelWidth/ {print $2}')"
           h="$(sips -g pixelHeight screenshots/ChemLab-iPad-13.png | awk '/pixelHeight/ {print $2}')"
@@ -46,7 +139,17 @@ jobs:
           esac
       - uses: actions/upload-artifact@v4
         with:
-          name: ChemLab-510-iPad-13
+          name: ChemLab-510-iPad-13-gameplay
           path: screenshots/ChemLab-iPad-13.png
           if-no-files-found: error
           retention-days: 14
+      - name: Save diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChemLab-510-iPad-simulator-diagnostics
+          path: |
+            ${{ runner.temp }}/diagnostics
+            ${{ runner.temp }}/chemlab-xcodebuild.log
+          if-no-files-found: warn
+          retention-days: 7
