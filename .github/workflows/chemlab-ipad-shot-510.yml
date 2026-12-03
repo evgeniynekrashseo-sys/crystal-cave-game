@@ -1,0 +1,53 @@
+name: ChemLab 510 iPad Simulator screenshots
+on:
+  push:
+    branches: ['store-assets/ipad-shot-510']
+    paths: ['.github/workflows/chemlab-ipad-shot-510.yml']
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare release source for Simulator
+        run: |
+          npm ci
+          npm run native:lab -- ios
+      - name: Build and launch ChemLab in iPad Simulator
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcrun simctl list devices available
+          device="$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries | reverse[] | .value[] | select(.isAvailable and (.name | test("^iPad (Pro|Air) 13-inch")))] | sort_by(if (.name | test("Pro")) then 0 else 1 end) | .[0].udid // empty')"
+          test -n "$device"
+          xcrun simctl boot "$device"
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination "id=$device" -derivedDataPath "$RUNNER_TEMP/chemlab-ios" CODE_SIGNING_ALLOWED=NO build > "$RUNNER_TEMP/chemlab-xcodebuild.log" 2>&1 || { tail -100 "$RUNNER_TEMP/chemlab-xcodebuild.log"; exit 1; }
+          xcrun simctl bootstatus "$device" -b
+          app="$RUNNER_TEMP/chemlab-ios/Build/Products/Debug-iphonesimulator/App.app"
+          bundle="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")"
+          xcrun simctl status_bar "$device" override --time '9:41' --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState unplugged --batteryLevel 100
+          xcrun simctl install "$device" "$app"
+          xcrun simctl launch "$device" "$bundle"
+          mkdir -p screenshots
+          sleep 12
+          xcrun simctl io "$device" screenshot screenshots/ChemLab-iPad-13.png
+          sips -g pixelWidth -g pixelHeight screenshots/ChemLab-iPad-13.png
+          w="$(sips -g pixelWidth screenshots/ChemLab-iPad-13.png | awk '/pixelWidth/ {print $2}')"
+          h="$(sips -g pixelHeight screenshots/ChemLab-iPad-13.png | awk '/pixelHeight/ {print $2}')"
+          case "$w:$h" in
+            2064:2752|2048:2732|2752:2064|2732:2048) ;;
+            *) echo "Unexpected screenshot dimensions: $w x $h"; exit 1;;
+          esac
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ChemLab-510-iPad-13
+          path: screenshots/ChemLab-iPad-13.png
+          if-no-files-found: error
+          retention-days: 14
