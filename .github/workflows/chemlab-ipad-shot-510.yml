@@ -25,14 +25,13 @@ jobs:
           set -euo pipefail
           xcodebuild -version
           xcrun simctl list devices available
-          device="$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries | reverse[] | .value[] | select(.isAvailable and (.name | test("^iPad (Pro|Air) 13-inch")))] | sort_by(if (.name | test("Pro")) then 0 else 1 end) | .[0].udid // empty')"
+          device="$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries | sort_by(.key | split("-")[-2:] | map(tonumber)) | reverse[] | .value[] | select(.isAvailable and (.name | test("^iPad (Pro|Air) 13-inch")))] | sort_by(if (.name | test("Pro")) then 0 else 1 end) | .[0].udid // empty')"
           test -n "$device"
           xcrun simctl boot "$device"
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination "id=$device" -derivedDataPath "$RUNNER_TEMP/chemlab-ios" CODE_SIGNING_ALLOWED=NO build > "$RUNNER_TEMP/chemlab-xcodebuild.log" 2>&1 || { tail -100 "$RUNNER_TEMP/chemlab-xcodebuild.log"; exit 1; }
           xcrun simctl bootstatus "$device" -b
           app="$RUNNER_TEMP/chemlab-ios/Build/Products/Debug-iphonesimulator/App.app"
           bundle="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")"
-          xcrun simctl status_bar "$device" override --time '9:41' --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState unplugged --batteryLevel 100
           xcrun simctl install "$device" "$app"
           xcrun simctl launch "$device" "$bundle"
           mkdir -p screenshots
