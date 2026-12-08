@@ -22,3 +22,11 @@ Reproduce browser test: install Playwright in the test environment, run npx play
 
 ## Release gate
 This is a playable development candidate, not a signed or published 2.0 store release. Before release: premium character/scene asset and animation review, main-game physical-device QA including 1.x save migration and accessibility, native iOS and Android builds, all-language editorial/visual review, store version and build-number reconciliation, App Store/TestFlight and Play review. Advanced chain-reaction game mode, seasonal collections, analytics integration and social/game center are deferred; no SDK or data collection was added. No changes to the current production branch or store submission.
+
+## Animated hero prototype
+- Female scientist: eight original generated poses extracted from chroma-key sheet, alpha WebP, 1536x256, 112312 bytes. Four-frame walk cycle, idle breathing, flask inspection, notebook pose and celebration. Source art has been cropped to a common foot baseline.
+- Dedicated pointer-transparent horizontal track adjacent to the board follows the active tube's x-coordinate. It does not change move rules, save format or liquid renderer.
+- Idle patrol, selection/pour, synthesis/cross-reaction, error and win states; victory pose in the result dialog. Reduced motion disables movement animation; idle scheduling pauses when the app is hidden, locked or a dialog is open.
+- Male scientist is a temporary animated SVG fallback, not a matching premium sprite set. Female costume variants are not yet authored; tier effects are glow accents only. Existing lab upgrades and rank system remain. Genuine articulated rigs and full premium skins are still required before release.
+- Verified Chromium 390x844: actual level solved using certified sequence, active tube inspection, decoded sprite, victory pose, character switch, reduced motion and no page errors. Regression 181/181 with sequential tests (legacy builder mutates generated files, so parallel test runs can race; Windows CRLF temporarily normalized). Physical iOS/Android QA remains required.
+- QA: node scripts/qa-hero-browser.mjs (Playwright). Screenshots: docs/qa-v2/hero-inspecting.png and hero-victory.png.

@@ -2,7 +2,7 @@
   "edition": "laboratory-only",
   "version": "2.0.0",
   "city": false,
-  "assets": 40,
+  "assets": 43,
   "storagePrefix": "chemlab_lab_",
   "signed": false
 }

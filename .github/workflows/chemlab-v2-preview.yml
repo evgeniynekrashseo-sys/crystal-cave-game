@@ -16,11 +16,12 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci
-      - run: npm test
+      - run: node --test --test-concurrency=1 tests/*.test.js
       - run: npm run build:lab
       - run: npm install --no-save --package-lock=false playwright
       - run: npx playwright install --with-deps chromium
       - run: node scripts/qa-career-browser.mjs
+      - run: node scripts/qa-hero-browser.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: ChemLab-2.0-web-preview

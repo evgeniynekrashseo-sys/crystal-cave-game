@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {poseFor,clampPosition} from '../dist/lab-hero.js';
+test('hero positions remain inside the noninteractive track',()=>{for(const x of [-10,0,100,1000,NaN])assert(clampPosition(x)>=13&&clampPosition(x)<=87);assert.equal(clampPosition(52),52)});
+test('hero event poses match the visual state machine',()=>{assert.equal(poseFor('select'),'inspect');assert.equal(poseFor('pour'),'inspect');assert.equal(poseFor('reaction'),'celebrate');assert.equal(poseFor('win'),'celebrate');assert.equal(poseFor('error'),'error');assert.equal(poseFor('note'),'write');assert.equal(poseFor('start'),'idle')});

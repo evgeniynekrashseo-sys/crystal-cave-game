@@ -1,3 +1,4 @@
+import {initLabHero} from './lab-hero.js?v=201';
 import {initCareer} from './career.js?v=200';
 import {readPreferences,PREF_KEY,makeBackup,restoreBackup} from './preferences.js?v=58';
 import {missionsFor,createMission,formulaMove,settleMission,missionProgress,recommendedMissionMove,REACTION_MODES,conditionReady,missionTier} from './mission.js?v=60';
@@ -6,7 +7,7 @@ import {initExpansion} from './expansion.js?v=27';
 import {tint,NAMES} from './progression.js?v=60';
 import {experimentChallenge,experimentResult,clone,collectCompleted,completionReward,levelOutcome,createCertifiedLevel,budget,normalize,mechanicBlock,moveWithMechanics} from './engine.js?v=60';
 const $=id=>document.getElementById(id);let save;try{save=normalize(JSON.parse(localStorage.getItem('chemlab_lab_v50')))}catch{save=normalize(null)}
-const prefs={...readPreferences(),cityEnabled:false};let reactionMode='none';
+let hero;const prefs={...readPreferences(),cityEnabled:false};let reactionMode='none';
 const liquid=new LiquidRenderer(prefs.liquidMotion);
 let settlement;let world;let missionQueue=[],missionIndex=-1,missionClaimed=false,missionRewards=[],missionCoins=0;
 const activeMission=()=>missionIndex>=0?missionQueue[missionIndex]:null;let sortingUsed=0;let levelRun,puzzle,waveIndex=0,tubes,moves,history=[],selected=-1,assisted=false,reserve=false,locked=false,ended=false,completedLevel=false,seed=0,sound=true,ctx,storageWarn=false,mechanicState={frozenTurns:0,catalystClaimed:false,completed:0,crossFrozenTurns:0,crossFrozenTube:-1};
@@ -16,7 +17,7 @@ function tone(f=500){if(!sound)return;try{ctx??=new (window.AudioContext||window
 function gurgle(){if(!sound)return;try{ctx??=new (window.AudioContext||window.webkitAudioContext)();ctx.resume().catch(()=>{});bubblingSound(ctx)}catch{}}
 function newSeed(){return crypto.getRandomValues(new Uint32Array(1))[0]}
 function waveState(completed=mechanicState.completed||0){return{frozenTurns:puzzle.mechanics.frozen?.turns||0,catalystClaimed:false,completed,crossFrozenTurns:0,crossFrozenTube:-1};}
-function start(exact=false){if(locked)return;$('level-sheet').open=false;missionQueue=missionsFor(save.level,save.discovered,save.completedMissions);missionIndex=-1;missionClaimed=false;missionRewards=[];missionCoins=0;seed=exact?seed:newSeed();const symbols=world.symbols();if(!exact||!levelRun||levelRun.level!==save.level)levelRun=createCertifiedLevel(symbols,save.level,seed,exact?[]:save.recentPuzzles);waveIndex=0;puzzle=levelRun.waves[waveIndex];tubes=clone(puzzle.tubes);moves=levelRun.waves.reduce((sum,wave)=>sum+budget(wave,save.level),0);sortingUsed=0;history=[];selected=-1;assisted=false;reserve=false;ended=false;completedLevel=false;mechanicState={frozenTurns:puzzle.mechanics.frozen?.turns||0,catalystClaimed:false,completed:0,crossFrozenTurns:0,crossFrozenTube:-1};save.recentPuzzles=[...save.recentPuzzles.filter(k=>k!==levelRun.key),levelRun.key].slice(-3);persist();world.onStart();$('modal').close();render();say(storageWarn?'Збереження недоступне у цьому браузері':'Торкнись колби, потім обери, куди перелити');}
+function start(exact=false){if(locked)return;$('level-sheet').open=false;missionQueue=missionsFor(save.level,save.discovered,save.completedMissions);missionIndex=-1;missionClaimed=false;missionRewards=[];missionCoins=0;seed=exact?seed:newSeed();const symbols=world.symbols();if(!exact||!levelRun||levelRun.level!==save.level)levelRun=createCertifiedLevel(symbols,save.level,seed,exact?[]:save.recentPuzzles);waveIndex=0;puzzle=levelRun.waves[waveIndex];tubes=clone(puzzle.tubes);moves=levelRun.waves.reduce((sum,wave)=>sum+budget(wave,save.level),0);sortingUsed=0;history=[];selected=-1;assisted=false;reserve=false;ended=false;completedLevel=false;mechanicState={frozenTurns:puzzle.mechanics.frozen?.turns||0,catalystClaimed:false,completed:0,crossFrozenTurns:0,crossFrozenTube:-1};save.recentPuzzles=[...save.recentPuzzles.filter(k=>k!==levelRun.key),levelRun.key].slice(-3);persist();world.onStart();$('modal').close();render();hero?.event('start');say(storageWarn?'Збереження недоступне у цьому браузері':'Торкнись колби, потім обери, куди перелити');}
 function mechanicTags(){
  if(activeMission())return [`Місія ${missionIndex+1} / ${missionQueue.length}`,`Колба 01 · ${activeMission().formula}`];
  const tags=[`Складність ${'◆'.repeat(puzzle.profile.rank)}`];
@@ -48,7 +49,7 @@ function advanceMechanics(){
  }
  return notices.join(' · ');
 }
-async function synthesisFx(completed,rewardEach){
+async function synthesisFx(completed,rewardEach){if(completed.length)hero?.event('reaction',completed[0].index);
  const duration=matchMedia('(prefers-reduced-motion: reduce)').matches?160:760;
  for(const {index,symbol} of completed){
    const tube=document.querySelector(`[data-tube="${index}"]`);
@@ -91,7 +92,7 @@ async function refillWave(){
  render();
  return true;
 }
-function render(){
+function render(){hero?.sync();
  
  const complete=mechanicState.completed||0;
  $('gold').textContent=save.gold;
@@ -142,7 +143,7 @@ function render(){
 $('board').addEventListener('click',async e=>{
  const button=e.target.closest('[data-tube]');
  if(!button||locked||ended)return;
- const b=Number(button.dataset.tube);
+ const b=Number(button.dataset.tube);if(selected<0)hero?.event('select',b);
  if(activeMission()){await missionClick(b);return;}
  const frozen=(puzzle.mechanics.frozen?.tube===b&&mechanicState.frozenTurns>0)||(mechanicState.crossFrozenTube===b&&mechanicState.crossFrozenTurns>0);
  if(selected<0){
@@ -157,7 +158,7 @@ $('board').addEventListener('click',async e=>{
    const sourceSymbol=tubes[a]?.at(-1),targetSymbol=tubes[b]?.at(-1);
    if(!['frozen','cross-frozen'].includes(block)&&sourceSymbol&&targetSymbol&&sourceSymbol!==targetSymbol){
      const reaction=world.crossReaction(sourceSymbol,targetSymbol);
-     if(reaction){
+     if(reaction){hero?.event('reaction',b);
        selected=-1;
        if(reaction.recipe.type==='freeze'){mechanicState.crossFrozenTube=b;mechanicState.crossFrozenTurns=1;}
        if(reaction.recipe.type==='blast')moves++;
@@ -173,12 +174,12 @@ $('board').addEventListener('click',async e=>{
      if(tubes[b].length&&!frozen)selected=b;
      say('Переливай на такий самий елемент або в порожню колбу');
    }
-   render();tone(160);return;
+   render();tone(160);hero?.event('error',b);return;
  }
  locked=true;
  history.push({tubes:clone(tubes),moves,sortingUsed,gold:save.gold,waveIndex,mechanicState:{...mechanicState}});
  navigator.vibrate?.(12);
- try{await liquid.pour(a,b,next,gurgle)}catch{gurgle();}
+ hero?.event('pour',b);try{await liquid.pour(a,b,next,gurgle)}catch{gurgle();}
  tubes=next;
  sortingUsed++;
  moves--;
@@ -223,9 +224,9 @@ async function missionClick(b){
  if(b===0&&missionClaimed){say('Формулу вже зараховано. Тепер очисть решту колб.');return;}
  if(b===0&&!conditionReady(quest,reactionMode)){say('Для цієї формули обери режим: '+REACTION_MODES[quest.condition].name);return;}
  const a=selected,next=formulaMove(tubes,a,b,quest,missionClaimed);
- if(!next){say(b===0?'Цього елемента вже достатньо або його немає у формулі.':'Переливай на такий самий елемент або у вільну колбу.');return;}
+ if(!next){hero?.event('error',b);say(b===0?'Цього елемента вже достатньо або його немає у формулі.':'Переливай на такий самий елемент або у вільну колбу.');return;}
  locked=true;history.push({tubes:clone(tubes),moves,gold:save.gold,waveIndex,mechanicState:{...mechanicState},missionIndex,missionClaimed,missionRewards:[...missionRewards],missionCoins});
- try{await liquid.pour(a,b,next,gurgle)}catch{gurgle()}
+ hero?.event('pour',b);try{await liquid.pour(a,b,next,gurgle)}catch{gurgle()}
  tubes=next;moves--;selected=-1;const result=settleMission(tubes,quest,missionClaimed);
  if(result.formula||result.completed.length){render();await synthesisFx([...result.completed,...(result.formula?[{index:0,symbol:quest.formula}]:[])],result.formula?45:completionReward(save.level));}
  tubes=result.tubes;if(result.formula){missionClaimed=true;missionRewards.push(quest);missionCoins+=45;}missionCoins+=completionReward(save.level,result.completed.length);persist();locked=false;render();
@@ -255,9 +256,9 @@ function win(){
  tone(880);
  modal(`<div class="eyebrow">${unlocked?'НОВИЙ ЕЛЕМЕНТ ПЕРІОДИЧНОЇ ТАБЛИЦІ':'ЕКСПЕРИМЕНТ '+l+' ЗАВЕРШЕНО'}</div>${unlocked?`<div class="unlock-orbit" style="--el:${tint(unlocked)}"><small>${save.discovered.length}</small><b>${unlocked}</b></div><h2>Відкрито ${NAMES[unlocked]||unlocked}</h2><p>Елемент ${unlocked} додано до періодичної таблиці та наступних експериментів · +3 ◈</p><button class="primary" id="open-map">Відкрити у таблиці →</button>`:`<div class="reward">✦</div><h2>Чистий синтез!</h2>`}${missionRewards.length?`<p>Зібрані формули: ${missionRewards.map(q=>q.formula).join(', ')}<br>Нагороди за синтез уже додано до балансу.</p>`:''}<div class="experiment-stars" aria-label="${result.stars} з 3 зірок">${'★'.repeat(result.stars)}${'☆'.repeat(3-result.stars)}</div><p>${result.met?`${result.challenge.name}: +${result.bonus} монет за додаткову ціль`:'Додаткову ціль можна підкорити в наступному експерименті'}</p><p>+${reward+missionCoins} монет${missionCoins?` (включно з ${missionCoins} монетами за місії)`:''} · +${25+l*2} XP<br>${assisted?'Експеримент із підтримкою':'+1 кристал майстерності'} · Серія ${save.streak}</p><button class="secondary" id="next">Експеримент ${save.level} →</button>`);
  if(unlocked)$('open-map').onclick=()=>world.atlas(unlocked);
- $('next').onclick=()=>start();const careerWin=document.createElement('button');careerWin.className='secondary';careerWin.textContent=document.getElementById('career-title').textContent;careerWin.onclick=()=>career.open();document.getElementById('modalbody').append(careerWin);
+ $('next').onclick=()=>start();const careerWin=document.createElement('button');careerWin.className='secondary';careerWin.textContent=document.getElementById('career-title').textContent;careerWin.onclick=()=>career.open();hero?.event('win');hero?.reward(document.getElementById('modalbody'));document.getElementById('modalbody').append(careerWin);
 }
-function lose(){ended=true;completedLevel=false;save.streak=0;persist();render();modal('<div class="reward">↻</div><h2>Спробуй інший шлях</h2><p>Ходи закінчилися. Цей експеримент має розв’язок. Почни ще раз або візьми нову комбінацію.</p><button class="primary" id="retry">Повторити цей рівень</button><button class="secondary" id="shuffle">Нова комбінація</button>');$('retry').onclick=()=>start(true);$('shuffle').onclick=()=>start();}
+function lose(){hero?.event('error');ended=true;completedLevel=false;save.streak=0;persist();render();modal('<div class="reward">↻</div><h2>Спробуй інший шлях</h2><p>Ходи закінчилися. Цей експеримент має розв’язок. Почни ще раз або візьми нову комбінацію.</p><button class="primary" id="retry">Повторити цей рівень</button><button class="secondary" id="shuffle">Нова комбінація</button>');$('retry').onclick=()=>start(true);$('shuffle').onclick=()=>start();}
 $('undo').onclick=()=>{if(locked||ended||!history.length)return;const h=history.pop();sortingUsed=h.sortingUsed??sortingUsed;waveIndex=h.waveIndex;puzzle=levelRun.waves[waveIndex];tubes=h.tubes;moves=h.moves;save.gold=h.gold;mechanicState=h.mechanicState;if(h.missionIndex!==undefined){missionIndex=h.missionIndex;missionClaimed=h.missionClaimed;missionRewards=h.missionRewards;missionCoins=h.missionCoins??missionCoins;}assisted=true;selected=-1;persist();render();say('Хід скасовано · монети за синтез повернено');};
 $('hint').onclick=()=>{
  if(locked||ended)return;
@@ -283,6 +284,6 @@ $('settings').onclick=()=>{modal(`<h2>Лабораторія</h2><p>Збери 4
 try{sound=localStorage.getItem('chemlab_lab_sound')!=='false';const s=localStorage.getItem('chemlab_lab_cosmetic');const thresholds={default:0,neon:3,violet:6,gold:10};if(s in thresholds&&save.nug>=thresholds[s])$('game').dataset.skin=s}catch{}
 world=initExpansion({core:()=>save,persist,render,modal,say,tone,attempt:()=>({ended,locked})});
 function showTutorial(){let seen=false;try{seen=localStorage.getItem('chemlab_lab_tutorial_v1')==='1'}catch{}if(seen)return;modal(`<div class="eyebrow">ЛАСКАВО ПРОСИМО ДО CHEMLAB</div><div class="tutorial-orb">⚗</div><h2>Твоя ціль — відкрити 118 елементів</h2><p>Сортуй елементи у пробірках, збирай по 4 однакові шари та запускай синтез. Завершені групи зникають і дають монети.</p><div class="tutorial-steps"><div><b>1</b><span>Торкнись пробірки, щоб взяти верхній шар.</span></div><div><b>2</b><span>Перелий його на такий самий елемент або в порожню колбу.</span></div><div><b>3</b><span>Відкривай елементи на карті, проводь реакції та вдосконалюй лабораторію.</span></div></div><p class="fine">Реакції позначені як наукові формули; деякі ефекти — ігрова симуляція для безпечного навчання.</p><button class="primary" id="tutorial-go">Почати перший експеримент →</button>`);$('tutorial-go').onclick=()=>{try{localStorage.setItem('chemlab_lab_tutorial_v1','1')}catch{}$('modal').close();say('Підказка: спочатку знайди колбу з вільним місцем або таким самим верхнім елементом')};}
-const career=initCareer({core:()=>save,persist,render,locked:()=>locked,available:()=>Math.max(0,ended?save.gold:Math.min(save.gold,...history.map(h=>h.gold))),adjustHistory:delta=>{if(!ended)for(const h of history)h.gold+=delta;},modules:()=>world.lab()});start();career.start(showTutorial);if('serviceWorker'in navigator&&!window.Capacitor?.isNativePlatform?.())navigator.serviceWorker.register('./sw.js?v=60').catch(()=>{});
+const career=initCareer({core:()=>save,persist,render,locked:()=>locked,available:()=>Math.max(0,ended?save.gold:Math.min(save.gold,...history.map(h=>h.gold))),adjustHistory:delta=>{if(!ended)for(const h of history)h.gold+=delta;},modules:()=>world.lab()});hero=initLabHero({core:()=>save,prefs:()=>prefs,locked:()=>locked});start();career.start(showTutorial);if('serviceWorker'in navigator&&!window.Capacitor?.isNativePlatform?.())navigator.serviceWorker.register('./sw.js?v=60').catch(()=>{});
 
 
