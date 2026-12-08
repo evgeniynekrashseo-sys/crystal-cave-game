@@ -19,7 +19,14 @@ for(const [a,b]of [
  ['Відкриття для міста:','Зібрані формули:'],['Покращення вже діють у поселенні.','Нагороди за синтез уже додано до балансу.'],
  ['Твоя ціль — місто відкриттів','Твоя ціль — відкрити 118 елементів'],['проводь реакції та розвивай Місто','проводь реакції та вдосконалюй лабораторію']
 ])app=replace(app,a,b);
+app="import {initCareer} from './career.js?v=200';\n"+app;
+app=replace(app,'start();showTutorial();','const career=initCareer({core:()=>save,persist,render,locked:()=>locked,available:()=>Math.max(0,ended?save.gold:Math.min(save.gold,...history.map(h=>h.gold))),adjustHistory:delta=>{if(!ended)for(const h of history)h.gold+=delta;},modules:()=>world.lab()});start();career.start(showTutorial);');
+app=replace(app,"$('next').onclick=()=>start();","$('next').onclick=()=>start();const careerWin=document.createElement('button');careerWin.className='secondary';careerWin.textContent=document.getElementById('career-title').textContent;careerWin.onclick=()=>career.open();document.getElementById('modalbody').append(careerWin);");
 files.set('app.js',app);
+let engine=(await readFile(resolve(source,'engine.js'),'utf8')).replace(/\r\n?/g,'\n');
+engine="import {normalizeCareer} from './career-state.js';\n"+engine;
+engine=replace(engine,'const d=defaults();','const d=defaults();d.career=normalizeCareer(raw?.career);');
+files.set('engine.js',engine);
 let expansion=await readFile(resolve(source,'expansion.js'),'utf8');
 const start=expansion.indexOf(' function lab(){'),end=expansion.indexOf(' function styles()',start);
 if(start<0||end<0)throw Error('Lab modules anchor missing');
@@ -27,10 +34,12 @@ expansion=expansion.slice(0,start)+` function lab(){show('<h2>Обладнанн
 files.set('expansion.js',expansion);
 let mission=await readFile(resolve(source,'mission.js'),'utf8');
 mission=mission.replace(/benefit:'[^']*'/g,"benefit:'Зібрана формула: +45 монет за синтез'").replace('Вода для поселення','Будова молекули води');files.set('mission.js',mission);
-let html=await readFile(resolve(source,'index.html'),'utf8');
+let html=(await readFile(resolve(source,'index.html'),'utf8')).replace(/\r\n?/g,'\n');
 html=html.replace(/^.*rel="preload".*\n/gm,'').replace(/^.*href="settlement.css[^\n]*\n/gm,'').replace(/<button id="city-button">.*?<\/button>/,'').replace('⌂</span>Місто','⚙</span>Модулі').replace('crystal-cave-game/"','crystal-cave-game/lab/"');
 html=replace(html,'  <script type="module" src="app.js?v=61"></script>','  <script src="lab-localization.js"></script>\n  <script type="module" src="app.js?v=61"></script>');
 files.set('lab-localization.js',await readFile(resolve(root,'scripts/lab-localization.js'),'utf8'));
+html=replace(html,'</head>','  <link rel="stylesheet" href="career.css?v=200">\n</head>');
+html=replace(html,'⚙</span>Модулі','⚗</span><small id="career-title">My Lab</small>');
 files.set('index.html',html);
 files.set('privacy.html',await readFile(resolve(root,'scripts/lab-privacy.html'),'utf8'));
 files.set('manifest.webmanifest',await readFile(resolve(source,'manifest.webmanifest'),'utf8'));
@@ -47,6 +56,6 @@ while(queue.length){let p=queue.shift().split(/[?#]/)[0].replace(/^\.\//,'');if(
  }else await copyFile(resolve(source,p),resolve(out,p));
 }
 const assets=['./',...[...visited].sort()];
-await writeFile(resolve(out,'sw.js'),`const CACHE='chemlab-lab-8-full-i18n';const ASSETS=${JSON.stringify(assets)};self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('chemlab-lab-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));self.addEventListener('fetch',e=>{if(e.request.method==='GET'&&new URL(e.request.url).origin===location.origin)e.respondWith(fetch(e.request).catch(()=>caches.match(e.request,{ignoreSearch:true}).then(r=>r||Response.error())))});`);
-await writeFile(resolve(out,'release.json'),JSON.stringify({edition:'laboratory-only',version:'1.2.1',city:false,assets:assets.length,storagePrefix:'chemlab_lab_',signed:false},null,2));
+await writeFile(resolve(out,'sw.js'),`const CACHE='chemlab-lab-20-career';const ASSETS=${JSON.stringify(assets)};self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('chemlab-lab-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));self.addEventListener('fetch',e=>{if(e.request.method==='GET'&&new URL(e.request.url).origin===location.origin)e.respondWith(fetch(e.request).catch(()=>caches.match(e.request,{ignoreSearch:true}).then(r=>r||Response.error())))});`);
+await writeFile(resolve(out,'release.json'),JSON.stringify({edition:'laboratory-only',version:'2.0.0',city:false,assets:assets.length,storagePrefix:'chemlab_lab_',signed:false},null,2));
 console.log('Built laboratory-only edition:',assets.length,'files in dist/lab');

@@ -1,3 +1,4 @@
+import {normalizeCareer} from './career-state.js';
 import {completedMissionsForSave} from './mission.js?v=60';
 const BASE_POOL=['Na','Cl','Fe','O','C','H','Au','Li','He','Be','B','N','F','Ne','Mg','Al','Si','P','S'];
 export const POOL=[...BASE_POOL,...'H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr Rf Db Sg Bh Hs Mt Ds Rg Cn Nh Fl Mc Lv Ts Og'.split(' ').filter(s=>!BASE_POOL.includes(s))];
@@ -217,7 +218,7 @@ export const defaults=()=>({
 });
 
 export function normalize(raw){
-  const d=defaults();
+  const d=defaults();d.career=normalizeCareer(raw?.career);
   if(!raw||typeof raw!=='object')return d;
   for(const k of ['level','gold','nug','xp','score','streak','bestStreak']){
     if(Number.isFinite(raw[k]))d[k]=Math.max(k==='level'?1:0,Math.floor(raw[k]));

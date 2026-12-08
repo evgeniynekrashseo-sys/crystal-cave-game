@@ -16,3 +16,5 @@ ios/App/build/
 *.p12
 *.mobileprovision
 .DS_Store
+
+qa-career-output/
