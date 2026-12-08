@@ -64,7 +64,7 @@ test('main game and city-free edition ship every locale for offline switching',(
  const builder=read('scripts/build-lab.mjs');
  assert.match(mainHtml,/lab-localization\.js\?v=61/);
  assert.match(mainSW,/chemlab-release-61-full-i18n/);
- assert.match(builder,/chemlab-lab-8-full-i18n/);
+ assert.match(builder,/chemlab-lab-20-career/);
  assert.match(mainJS,/const loadCatalog=async/);
  assert.match(mainJS,/chemlab_locale_v1/);
  assert.match(builder,/lab-localization\.js/);

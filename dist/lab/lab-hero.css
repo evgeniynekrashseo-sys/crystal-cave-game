@@ -1,0 +1,37 @@
+/* Hero occupies a dedicated non-interactive track above the puzzle. */
+.lab-hero-lane{height:clamp(82px,13svh,122px);flex:none;position:relative;margin:1px 0 -2px;overflow:hidden;pointer-events:none;isolation:isolate}
+.lab-hero-lane[hidden]{display:none!important}
+.lab-hero-lane::before{content:'';position:absolute;inset:auto 5% 6px;height:10px;border-radius:50%;background:linear-gradient(90deg,transparent,#9ad8ce2d,transparent);filter:blur(3px)}
+.lab-hero-lane::after{content:'';position:absolute;inset:auto 5% 5px;height:1px;background:linear-gradient(90deg,transparent,#a6c8bc55,transparent)}
+.lab-hero-actor{--hero-x:50%;--hero-face:1;--hero-travel:350ms;position:absolute;bottom:4px;left:var(--hero-x);width:calc((clamp(82px,13svh,122px) - 7px)*.75);height:calc(clamp(82px,13svh,122px) - 7px);transform:translateX(-50%);transition:left var(--hero-travel) linear;z-index:1}
+.lab-hero-actor::before{content:'';position:absolute;width:56%;height:7%;left:22%;bottom:0;background:#0009;border-radius:50%;filter:blur(2px)}
+.lab-hero-body{position:absolute;inset:0;transform:scaleX(var(--hero-face));transform-origin:center bottom;filter:drop-shadow(0 2px 3px #0009)}
+.lab-hero-sprite,.lab-hero-reward-sprite{background-image:url('hero-female.webp');background-size:800% 100%;background-repeat:no-repeat;background-position:57.142857% 0}
+.lab-hero-sprite{position:absolute;inset:0;display:none}
+.lab-hero-male{position:absolute;inset:0;display:none}.lab-hero-male svg{width:100%;height:100%;display:block}
+.lab-hero-lane[data-avatar=female] .lab-hero-sprite{display:block}
+.lab-hero-lane[data-avatar=male] .lab-hero-male{display:block}
+.lab-hero-actor[data-pose=walk] .lab-hero-sprite{animation:lab-hero-walk .56s steps(1,end) infinite}
+.lab-hero-actor[data-pose=idle] .lab-hero-sprite{animation:lab-hero-breathe 2.9s ease-in-out infinite;transform-origin:center bottom}
+.lab-hero-actor[data-pose=inspect] .lab-hero-sprite{background-position:71.428571% 0}
+.lab-hero-actor[data-pose=write] .lab-hero-sprite{background-position:85.714286% 0}
+.lab-hero-actor[data-pose=celebrate] .lab-hero-sprite{background-position:100% 0;animation:lab-hero-cheer .65s ease-in-out 2;transform-origin:center bottom}
+.lab-hero-actor[data-pose=error] .lab-hero-body{animation:lab-hero-error .32s ease-in-out 2}
+.lab-hero-actor[data-pose=walk] .lab-hero-male{animation:lab-hero-step .28s ease-in-out infinite alternate;transform-origin:center bottom}
+.lab-hero-actor[data-pose=inspect] .lab-hero-male{transform:rotate(8deg);transform-origin:center bottom}
+.lab-hero-actor[data-pose=write] .lab-hero-male{animation:lab-hero-breathe .9s ease-in-out infinite;transform-origin:center bottom}
+.lab-hero-actor[data-pose=celebrate] .lab-hero-male{animation:lab-hero-cheer .65s ease-in-out 2}
+.lab-hero-signal{position:absolute;right:-3px;top:8%;color:#ffe6a1;font-weight:800;font-size:18px;text-shadow:0 0 8px #f5cb75;pointer-events:none}
+.lab-hero-body[data-coat='2'],.lab-hero-body[data-coat='3'],.lab-hero-body[data-coat='4']{filter:drop-shadow(0 0 5px #a2f0f8a0) drop-shadow(0 2px 3px #0009)}
+.lab-hero-lane[data-rank='4'] .lab-hero-body{filter:drop-shadow(0 0 7px #efd083b0)}
+.lab-hero-reward{height:106px;margin:0 auto 5px;width:80px;pointer-events:none;position:relative}.lab-hero-reward-sprite{width:100%;height:100%;background-position:100% 0;animation:lab-hero-cheer .65s ease-in-out 2}.lab-hero-reward svg{width:100%;height:100%}
+@keyframes lab-hero-walk{0%{background-position:0% 0}25%{background-position:14.285714% 0}50%{background-position:28.571429% 0}75%{background-position:42.857143% 0}}
+@keyframes lab-hero-breathe{50%{transform:scale(1.015,.985)}}
+@keyframes lab-hero-cheer{50%{transform:translateY(-6px) scale(1.02,1.02)}}
+@keyframes lab-hero-step{to{transform:translateY(-3px) rotate(3deg)}}
+@keyframes lab-hero-error{50%{transform:scaleX(var(--hero-face)) rotate(-5deg)}}
+.lab-hero-lane[data-reduced=true] *,.lab-hero-lane[data-reduced=true] .lab-hero-actor{animation:none!important;transition:none!important}
+@media(max-height:740px){.lab-hero-lane{height:76px}.lab-hero-actor{height:70px;width:53px}}
+@media(prefers-reduced-motion:reduce){.lab-hero-lane *,.lab-hero-reward *{animation:none!important;transition:none!important}}
+
+.lab-hero-body[data-coat='1']{filter:drop-shadow(0 0 3px #c7e9cf70)}.lab-hero-body[data-coat='3']{filter:drop-shadow(0 0 6px #bd9cf9a0)}.lab-hero-body[data-coat='4']{filter:drop-shadow(0 0 7px #f5d08ba0)}
